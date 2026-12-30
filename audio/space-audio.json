@@ -1,0 +1,42 @@
+{
+ "planet": {
+  "file": "space-planet.mp3",
+  "bytes": 660681,
+  "seconds": 66.0,
+  "lufs": -19.4,
+  "truePeak": -7.7,
+  "gainDb": -5.7,
+  "loopStart": 1.0,
+  "loopEnd": 65.0,
+  "from": "sa_space_planet_c1_v2.wav 18s+64.0s, starting 24.5s in"
+ },
+ "warp": {
+  "file": "space-warp.mp3",
+  "bytes": 204739,
+  "seconds": 17.0,
+  "lufs": -17.4,
+  "truePeak": -6.1,
+  "gainDb": -5.6,
+  "loopStart": 1.0,
+  "loopEnd": 16.0,
+  "from": "sa_space_warp_c1_v1.wav 15.000s+15.0s"
+ },
+ "impact": {
+  "file": "space-impact.mp3",
+  "bytes": 66813,
+  "seconds": 5.5,
+  "lufs": -15.7,
+  "truePeak": -1.8,
+  "gainDb": -0.5,
+  "from": "sa_space_impact_c1_v1.wav"
+ },
+ "arrive": {
+  "file": "space-arrive.mp3",
+  "bytes": 66813,
+  "seconds": 5.5,
+  "lufs": -18.4,
+  "truePeak": -7.4,
+  "gainDb": 3.6,
+  "from": "sa_space_arrive_c1_v1.wav"
+ }
+}
