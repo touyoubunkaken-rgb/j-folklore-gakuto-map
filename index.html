@@ -1992,12 +1992,15 @@ window.SHINTO_CHRONO_EXTRA = {};
     return out;
   }
   const people = D.PEOPLE.map((p) => {
-    const c = D.CLASSIFY[p.id] || ["none", "notscholar", "na"];
+    const rawClass = D.CLASSIFY[p.id] || ["none", "notscholar", "na"];
+    const schoolAlias = {goryo:"rekishi",chimei:"fudo",kaidan:"yokai"};
+    const fieldAlias = {goryo:"goryo_hero",chimei:"place_nature",kaidan:"yokai_ikai"};
+    const c = [schoolAlias[rawClass[0]] || rawClass[0], rawClass[1] || fieldAlias[rawClass[0]] || "unclassified", rawClass[2], rawClass[3]];
     // 確かめて足した著作を後ろに加える（同じ書名は重ねない）
     const w = (p.w || []).slice();
     ((D.WORKS_ADDED || {})[p.id] || []).forEach((x) => { if (!w.some((y) => y[0] === x[0])) w.push(x); });
     // 天皇（emp＝代数の並び、northern＝北朝）と皇族（家柄が kozoku の天皇でない人）
-    const emperor = !!((p.emp && p.emp.length) || p.northern);
+    const emperor = !!(p.emp === true || (Array.isArray(p.emp) && p.emp.length) || p.northern);
     const hon = HONOR[p.id] || "";
     return Object.assign({}, p, { n: p.n + hon, base: p.n, hon, note: honor(p.note), w, title: (D.TITLES || {})[p.id] || null, sc: c[0], fd: c[1], se: c[2], why: honor(c[3] || ""), s: FAMILY.get(c[0]) || "other", emperor, royal: !emperor && p.h === "kozoku" });
   });
@@ -2920,7 +2923,7 @@ window.SHINTO_CHRONO_EXTRA = {};
   // 縁の色は、どのタブでも「学派の系統」に固定する（バブルが動いても目で追えるように）
   const FAMILIES = withSlots(D.SCHOOLS.map((s) => ({ id: s.id, label: s.label })));
   const FAMILY_MAP = new Map(FAMILIES.map((f) => [f.id, f]));
-  const familyOf = (n) => FAMILY_MAP.get(n.s) || FAMILY_MAP.get("other");
+  const familyOf = (n) => FAMILY_MAP.get(n.s) || FAMILY_MAP.get("other") || {id:"other",label:"未分類",color:"var(--c0)"};
   const colorOf = (n) => familyOf(n).color;
   const schoolOf = (n) => familyOf(n);
 
@@ -3052,7 +3055,19 @@ window.SHINTO_CHRONO_EXTRA = {};
     { id: "dist", of: (n) => (n.isOrg ? "orgs" : distOf(n)), values: DIST_VALUES.map((v) => Object.assign({ short: v.label }, v)) }
   ].map((a) => Object.assign(a, { label: axisDef[a.id].label, rule: axisDef[a.id].rule }))
     .concat(NEW_AXES)
-    .map((a) => Object.assign(a, { map: new Map(a.values.concat([TENNO_COL, ORG_COL]).map((v) => [v.id, v])) }));
+    .map((a) => {
+      const values = a.values.slice();
+      const known = new Set(values.concat([TENNO_COL, ORG_COL]).map(v=>v.id));
+      for (const n of nodes) {
+        const id = a.of(n);
+        if (!known.has(id)) {
+          known.add(id);
+          const label = id === "none" ? "所属・記録なし" : id === "unclassified" || id == null ? "未分類" : String(id);
+          values.push({id,label,short:label});
+        }
+      }
+      return Object.assign(a,{values,map:new Map(values.concat([TENNO_COL,ORG_COL]).map(v=>[v.id,v]))});
+    });
   // 分け方のまとまり（道具帯の一段目）。AXES もこの順に並べる（数字キーの順）
   // 指示21 で並びを整えた: 何を学んだか → 柳田國男へのつながり → 生まれと家 → 歴史の中での動き → 人との交わり → 所属と記録（上の「系譜」の画面と名が重ならないように「つながり」）。
   // 一つしか分け方のなかった「組織」「記録」は一つにまとめた
@@ -3748,7 +3763,7 @@ window.SHINTO_CHRONO_EXTRA = {};
   };
   function drawEvents(g, ts, width) {
     const narrow = Math.min(width, window.innerWidth || width) < 700;
-    const data = SG.D.EVENTS.map(([y, label]) => ({ y, label, py: ts.Y(y) }));
+    const data = (SG.D.EVENTS || []).map(([y, label]) => ({ y, label, py: ts.Y(y) }));
     // 年が近くて名前が重なるときは、あとの出来事は線だけにする（縮めた図で名前が重ならないように。指示90）
     let last = -Infinity;
     data.forEach((d) => { d.hide = d.py - last < 17; if (!d.hide) last = d.py; });
@@ -4431,7 +4446,7 @@ window.SHINTO_CHRONO_EXTRA = {};
     const ins = rels.filter((e) => e.t === p.id).sort(SG.edgeOrder);
     const outs = rels.filter((e) => e.s === p.id).sort(SG.edgeOrder);
     const works = (p.w || []).map(([t, y, kind, url]) => `<li>${kind === "論文" ? "「" + E(t) + "」" : "『" + E(t) + "』"}${y != null ? `<span class="rt num">${SG.fmtYear(y)}</span>` : ""}${kind && kind !== "書" ? ` <span class="conf">${E(kind)}</span>` : ""}${url ? ` <a class="rt" href="${E(url)}" target="_blank" rel="noopener">出典</a>` : ""}</li>`).join("");
-    const kicker = p.myth ? "人物・神代" : p.emperor ? (p.northern ? "天皇・北朝" : `天皇・第${p.emp.join("・")}代`) : p.royal ? `皇族・${SG.eraAt(p.fl)}時代` : `人物・${SG.eraAt(p.fl)}時代`;
+    const kicker = p.myth ? "人物・神代" : p.emperor ? (p.northern ? "天皇・北朝" : p.emp === true ? "天皇" : `天皇・第${p.emp.join("・")}代`) : p.royal ? `皇族・${SG.eraAt(p.fl)}時代` : `人物・${SG.eraAt(p.fl)}時代`;
     return `
       <div class="c-kicker">${E(kicker)}</div>
       <h2 class="c-name" id="cardName" tabindex="-1">${p.k ? `<ruby>${E(p.base || p.n)}<rt>${E(p.k)}</rt></ruby>${E(p.hon || "")}` : E(p.n)}${p.kq ? '<span class="c-kq">（読みは未確認）</span>' : ""}</h2>
